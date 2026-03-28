@@ -2,6 +2,10 @@
 
 Forecasting dashboard for stock symbols and sector groups using ARIMA/ARIMAX + optional GARCH volatility modeling.
 
+## Competition Context
+
+This project is part of a competition program where collaborators compete for admission to the FPT University Data Science Club in Hanoi.
+
 ## What This Project Includes
 
 - Data ingestion script for VN100 and PostgreSQL loading
