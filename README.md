@@ -1,28 +1,37 @@
-# Stock Prediction (Model Branch)
+# Stock Prediction Dashboard
 
-This branch combines:
-- Main-branch database ingestion logic (PostgreSQL + VN100 import)
-- Model-branch ARIMA forecasting logic
-- Streamlit visualization for company and sector-group prediction
+Forecasting dashboard for stock symbols and sector groups using ARIMA/ARIMAX + optional GARCH volatility modeling.
 
-## Features
+## What This Project Includes
 
-- PostgreSQL as primary data source
-- Works with both database layouts:
-  - Legacy layout: one table per symbol + `company_info`
-  - Normalized layout: `stock_prices` + `company_info`
-- Forecast horizons: 1 day, 3 days, 7 days, or custom day selection
-- Trend labels: `Upward`, `Downward`, `Sideways`
-- Sector grouping and batch sector prediction scan
-- Auto-ARIMA order selection (AIC-based search over common orders)
-- Optional Auto-GARCH volatility modeling (AIC/BIC model selection, Normal/Student-t)
-- Phase 2 backtest now includes GARCH-aware diagnostics:
-  - High-volatility hit rate (<1% error)
-  - Volatility-error correlation
+- Data ingestion script for VN100 and PostgreSQL loading
+- Repository layer supporting both legacy and normalized PostgreSQL schemas
+- Forecasting service with Auto-ARIMA/ARIMAX order search using AIC/BIC
+- Optional Auto-GARCH volatility estimation (Gaussian or Student-t)
+- Streamlit dashboard with diagnostics, confidence bands, and historical validation
 
-## Environment Variables
+## Project Structure
 
-Create a `.env` file in project root:
+- app.py: Streamlit frontend and chart rendering
+- backend/
+  - postgres_repository.py: database access and schema compatibility
+  - api_repository.py: API-based data source
+  - prediction_service.py: model pipeline (ARIMA/ARIMAX/GARCH)
+- model/
+  - arima_model.py, arima_config.py: ARIMA utilities and defaults
+- docs/
+  - FULL_BACKEND_FRONTEND_GUIDE.md: full architecture walkthrough
+  - THUYET_MINH_KY_THUAT_FULL.md: technical defense notes
+
+## Quick Start
+
+1. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+2. Create local environment file (.env)
 
 ```env
 DB_HOST=localhost
@@ -32,57 +41,29 @@ DB_USER=postgres
 DB_PASSWORD=your_password
 ```
 
-## Install
-
-```bash
-pip install -r requirements.txt
-```
-
-## Prepare Database
-
-1. Create schema manually (optional):
-
-```sql
--- run stock.sql
-```
-
-2. Import VN100 data:
+3. Optional database setup
 
 ```bash
 python Import_Data.py --symbols-file VN100.txt --legacy-tables
 ```
 
-Optional custom dates:
-
-```bash
-python Import_Data.py --start 2024-01-01 --end 2026-03-01
-```
-
-## Run App
+4. Run dashboard
 
 ```bash
 streamlit run app.py
 ```
 
-In the app, you can:
-- Select company symbol or sector group
-- Select prediction days (1/3/7 or custom)
-- Use auto ARIMA order search or manual `(p,d,q)`
-- View chart, confidence interval, metrics, and trend direction
-- Run sector group scan to compare sectors
+## Model Notes
 
-## Phase 2 GARCH Validation (Historical Backtest)
+- Auto-order search tests a compact PDQ candidate set and picks lowest AIC/BIC.
+- ARIMAX uses engineered exogenous features such as return, moving average, volatility proxy, and momentum.
+- GARCH models residual volatility and provides risk-aware diagnostics.
+- Student-t GARCH mode is configured for heavier-tail behavior compared with Gaussian mode.
 
-When GARCH is enabled in Phase 1, the same volatility signal is now propagated into Phase 2 backtest rows.
+## Contribution and Scope Statement
 
-Two additional validation results are computed for each horizon:
+I understand the model mathematics end-to-end and performed model optimization work, especially around ARIMA/ARIMAX order selection, GARCH behavior, and validation interpretation.
 
-1. `High-Vol Hit Rate (<1% Err)`
-  - Build the high-volatility bucket from the top 30% of `forecast_volatility` values in the selected horizon.
-  - Compute the share of samples in that bucket where absolute percentage error is <= 1%.
+I did not originally build the database layer and full backend/frontend foundation from scratch, but I understand their structure, data flow, and integration points and can explain them clearly.
 
-2. `Volatility-Error Correlation`
-  - Compute Pearson correlation between `forecast_volatility` and `abs_pct_error`.
-  - Positive values suggest larger forecasted volatility tends to coincide with larger realized forecast error.
-
-These diagnostics are shown in the Phase 2 panel as metric cards and an interactive chart overlaying forecast volatility against absolute percentage error.
+For a full system walkthrough, see docs/FULL_BACKEND_FRONTEND_GUIDE.md.
